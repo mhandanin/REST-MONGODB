@@ -1,0 +1,80 @@
+﻿<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Products Real-Time</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        max-width: 900px;
+        margin: 30px auto;
+        padding: 0 16px;
+      }
+      h1 {
+        margin-bottom: 8px;
+      }
+      #status {
+        margin-bottom: 16px;
+        color: #444;
+      }
+      ul {
+        padding: 0;
+        list-style: none;
+      }
+      li {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 10px;
+      }
+      .muted {
+        color: #666;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Products</h1>
+    <p class="muted">Ouvre cette page dans plusieurs onglets. Modifie les products via Postman, la liste se met à jour sans recharger.</p>
+    <div id="status">Chargement...</div>
+    <ul id="products"></ul>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const list = document.getElementById("products");
+      const statusEl = document.getElementById("status");
+
+      async function loadProducts() {
+        const response = await fetch("/products");
+        const products = await response.json();
+
+        list.innerHTML = "";
+
+        for (const product of products) {
+          const li = document.createElement("li");
+          const categoryNames = (product.categories || []).map((c) => c.name).join(", ");
+
+          li.innerHTML = `
+            <strong>${product.name}</strong><br>
+            ${product.about}<br>
+            Prix: ${product.price}<br>
+            Categories: ${categoryNames || "-"}
+          `;
+
+          list.appendChild(li);
+        }
+
+        statusEl.textContent = `Produits: ${products.length}`;
+      }
+
+      const socket = io();
+      socket.on("products", async (event) => {
+        statusEl.textContent = `Evenement recu: ${event.type}`;
+        await loadProducts();
+      });
+
+      loadProducts();
+    </script>
+  </body>
+</html>
